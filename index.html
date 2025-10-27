@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Histology - Veterinary Skin</title>
+  <style>
+    /* ===== إعداد العرض للموبايل فقط ===== */
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+    font-size: 16px;
+  }
+
+  /* ✅ جعل كل العناصر تتراص عموديًا */
+  .main-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+  }
+
+  /* 🎮 الموديل 3D */
+  #viewer {
+    width: 100%;
+    height: 60vh; /* الموديل ياخد الجزء الأكبر من الشاشة */
+    background: radial-gradient(circle at center, #0d0d0d, #000);
+  }
+
+  /* 🧾 لوحة المعلومات */
+  #infoPanel {
+    width: 100%;
+    height: 40vh;
+    background: rgba(20, 20, 25, 0.95);
+    border-top: 2px solid #ff69b4;
+    padding: 15px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+    backdrop-filter: blur(8px);
+  }
+
+  /* 📋 قائمة الأجزاء */
+  #partsList {
+    width: 100%;
+    background: rgba(15, 15, 20, 0.9);
+    padding: 10px;
+    border-top: 1px solid #ff69b4;
+    overflow-x: auto;
+    display: flex;
+    gap: 8px;
+    justify-content: space-around;
+  }
+
+  /* 🎨 تنسيق الأزرار أو العناصر داخل القائمة */
+  #partsList button {
+    background: #ff69b4;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    transition: 0.3s;
+  }
+
+  #partsList button:hover {
+    background: #ff85c1;
+    transform: scale(1.05);
+  }
+
+  /* 🎭 تحسين عرض النصوص */
+  #infoTitle {
+    font-size: 1.2rem;
+    color: #ff69b4;
+    margin-bottom: 5px;
+  }
+
+  #infoText {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  /* ✅ تحسين التمرير */
+  #infoPanel::-webkit-scrollbar {
+    width: 5px;
+  }
+  #infoPanel::-webkit-scrollbar-thumb {
+    background: #ff69b4;
+    border-radius: 10px;
+  }
+}
+
+  </style>
+  <style>
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ff77ff;
+      text-shadow: 0 0 20px rgba(255, 119, 255, 0.5);
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(255, 119, 255, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(255, 119, 255, 0.3);
+    }
+
+    .toggle-btn.active {
+      background: rgba(255, 119, 255, 0.3);
+      border-color: #ff77ff;
+    }
+
+    /* Main Layout */
+    .main-container {
+      display: grid;
+      grid-template-columns: 300px 1fr 300px;
+      grid-template-rows: 60px 1fr auto;
+      grid-template-areas:
+        "header header header"
+        "left viewer right"
+        "footer footer footer";
+      min-height: 100vh;
+      gap: 20px;
+      padding: 20px;
+      padding-top: 80px;
+    }
+
+    /* Panels */
+    .panel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+    }
+
+    .panel.collapsed {
+      width: 60px;
+      padding: 20px 10px;
+      opacity: 0.7;
+    }
+
+    .panel.collapsed .panel-content {
+      display: none;
+    }
+
+    .panel.collapsed .panel-header {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+
+    .panel-header {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ff77ff;
+      margin-bottom: 15px;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .panel-content {
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Left Panel */
+    .left-panel {
+      grid-area: left;
+    }
+
+    /* Viewer */
+    .viewer-container {
+      grid-area: viewer;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      position: relative;
+      min-height: 500px;
+    }
+
+    #viewer {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+    }
+
+    /* Right Panel */
+    .right-panel {
+      grid-area: right;
+    }
+
+#infoPanel {
+  position: fixed;
+  top: 50%;
+  right: 360px; /* بجانب القايمة اليمنى */
+  width: 360px;
+  height: 65%; /* ✅ الطول أقل من الشاشة */
+  background: rgba(20, 10, 35, 0.96);
+  color: #fff;
+  padding: 25px;
+  overflow-y: auto;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.6);
+  transform: translate(120%, -50%);
+  opacity: 0;
+  transition: all 0.5s ease;
+  z-index: 999;
+  border-left: 2px solid #ffb6ea;
+  border-radius: 20px;
+  pointer-events: none;
+}
+#infoPanel::-webkit-scrollbar {
+  width: 6px;
+}
+#infoPanel::-webkit-scrollbar-thumb {
+  background: #ffb6ea;
+  border-radius: 10px;
+}
+#infoPanel h3 {
+  color: #ffb6ea;
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+#infoPanel p {
+  line-height: 1.6;
+  color: #e0d6ff;
+}
+
+/* لما تظهر */
+#infoPanel.show {
+  transform: translate(0, -50%);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fade-in {
+  animation: fadeIn 0.6s ease forwards;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translate(-50%, -60%); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
+    }
+
+    /* Buttons */
+    .part-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      margin: 8px 0;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .part-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 119, 255, 0.3), rgba(180, 100, 255, 0.2));
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(255, 119, 255, 0.3);
+      color: #ffffff;
+    }
+
+    .menu-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      margin: 15px 0;
+      padding: 14px 20px;
+      background: linear-gradient(135deg, rgba(120, 80, 200, 0.3), rgba(80, 60, 150, 0.2));
+      border: 1px solid rgba(180, 120, 255, 0.4);
+      border-radius: 15px;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .menu-btn:hover {
+      background: linear-gradient(135deg, rgba(150, 100, 255, 0.5), rgba(120, 80, 200, 0.3));
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(150, 100, 255, 0.4);
+    }
+
+    /* Footer */
+    .footer {
+      grid-area: footer;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      margin-top: 20px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 119, 255, 0.2);
+      transform: scale(1.1);
+      box-shadow: 0 5px 15px rgba(255, 119, 255, 0.3);
+    }
+
+    /* Gallery */
+    .gallery-container {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      max-width: 800px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 15px;
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      z-index: 1500;
+      display: none;
+      max-height: 200px;
+      overflow-x: auto;
+    }
+
+    .gallery-container.show {
+      display: block;
+      animation: slideDown 0.4s ease;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    .gallery-title {
+      color: #ff77ff;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .gallery {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .gallery-img {
+      width: 80px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .gallery-img:hover {
+      transform: scale(1.2);
+      box-shadow: 0 5px 15px rgba(255, 119, 255, 0.4);
+    }
+
+    /* Overlay */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 3000;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .overlay img {
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 15px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s ease;
+    }
+
+    .overlay.show img {
+      transform: scale(1);
+    }
+
+    .overlay .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      padding: 10px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    .overlay .close-btn:hover {
+      background: rgba(255, 255, 255, 0.4);
+      transform: scale(1.1);
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .main-container {
+        grid-template-columns: 250px 1fr 250px;
+        gap: 15px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .main-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: 60px auto auto auto;
+        grid-template-areas:
+          "header"
+          "viewer"
+          "left"
+          "right";
+        padding: 10px;
+        gap: 15px;
+      }
+
+      .panel {
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .header {
+        padding: 0 15px;
+      }
+
+      .header-title {
+        font-size: 18px;
+      }
+
+      .header-controls {
+        gap: 10px;
+      }
+
+      .toggle-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      .gallery-container {
+        width: 95%;
+      }
+    }
+
+    /* Scrollbar */
+    .panel::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .panel::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    .panel::-webkit-scrollbar-thumb {
+      background: #ff77ff;
+      border-radius: 4px;
+      box-shadow: 0 0 6px rgba(255, 119, 255, 0.5);
+    }
+
+    .panel::-webkit-scrollbar-thumb:hover {
+      background: #ff55ee;
+    }
+
+    /* Animations */
+    .fade-in {
+      animation: fadeIn 0.6s ease;
+    }
+
+    .slide-up {
+      animation: slideUp 0.5s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Highlights */
+    .highlight {
+      color: #ff77ff;
+      font-weight: bold;
+      background: linear-gradient(135deg, rgba(255, 119, 255, 0.2), rgba(180, 100, 255, 0.1));
+      padding: 2px 6px;
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(255, 119, 255, 0.3);
+    }
+
+    .highlight-section {
+      color: #ffa07a;
+      font-weight: bold;
+      border-right: 3px solid #ff77ff;
+      padding-right: 8px;
+      margin: 15px 0 8px 0;
+    }
+
+    .highlight-yellow {
+      color: #ffcc00;
+      font-weight: bold;
+    }
+
+    .highlight-cyan {
+      color: #7ef3ff;
+      font-weight: 600;
+      background: rgba(126, 243, 255, 0.1);
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+  </style>
+  <style>
+  
+  hr {
+    border: 1px solid #ccc;
+    margin: 25px 0;
+  }
+  .title {
+    color: #b8860b; /* ذهبي */
+    font-weight: bold;
+  }
+  .subtitle {
+    color: #1e90ff; /* أزرق */
+    font-weight: bold;
+  }
+  .layer {
+    color: #8a2be2; /* بنفسجي */
+    font-weight: bold;
+  }
+  .cell {
+    color: #228b22; /* أخضر */
+    font-weight: bold;
+  }
+  .plexus {
+    color: #d63384; /* وردي */
+    font-weight: bold;
+  }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <h1 class="header-title">🔬 Histology - Colon</h1>
+    <div class="header-controls">
+      <button class="toggle-btn" id="toggleLeft" title="Tissue Explanation">
+        <span>📖</span> Tissue Explanation
+      </button>
+      <button class="toggle-btn" id="toggleRight" title="Tissue Parts">
+        <span>🧩</span> Tissue Parts
+      </button>
+      <button class="toggle-btn" id="toggleGallery" title="Slides">
+        <span>🖼️</span> Slides
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="main-container">
+    <!-- Left Panel -->
+    <aside class="panel left-panel" id="leftPanel">
+      <div class="panel-header">
+        <span>🔬</span> Tissue Info 
+      </div>
+      <div class="panel-content">
+        <p>
+     
+
+<p><span class="title">The large intestine</span> consists of the appendix, (cecum, colon, rectum, and anal canal). </p>
+
+<p><span class="subtitle">The colon</span> is mainly responsible for reabsorbing water and electrolytes from the feces within its lumen. The colon is continuous with the rectum, where the feces is stored before defecation. 
+Similar to the rest of the large intestine, the colon has 4 main layers:</p>
+
+<p>the <span class="layer">mucosa, submucosa, muscularis propria,</span> and a surrounding <span class="layer">serosal layer</span> of connective tissue that isn’t seen in this image.</p>
+
+<hr>
+
+<p>Even at low magnification, we can see that the 
+<span class="subtitle">colon’s mucosa</span>
+
+at the top of this image doesn’t have the distinct long villi or finger-like projections that would normally be seen in the small intestine. Taking a closer look at the colon’s mucosa, the lumen of the colon is seen at the top of the image and the first layer of cells lining the mucosa is the epithelium of the mucosa. 
+The epithelium consists of two types of cells, enterocytes and goblet cells. </p>
+
+<p><span class="cell">A_The enterocytes or absorptive cells</span> 
+are the simple columnar cells with microvilli. They’re also called the absorptive cells because of their main function of absorbing water from the colon lumen. </p>
+
+<p><span class="cell">B_The goblet cells</span> 
+are responsible for secreting mucus. Although the cells aren’t clearly seen in this image, the mucus they produce is easily seen as the globular structures that are stained dark purple from the hematoxylin and eosin stain.</p>
+
+<hr>
+
+<p>The <span class="subtitle">surface epithelium</span> 
+is continuous with straight, unbranched, tubular glands called the <span class="layer">crypts of lieberkühn.</span> Unlike the crypts in the small intestine, these crypts extend through the majority of the mucosa, from their openings at the intestinal surface all the way to the muscularis mucosa along the deepest portion of the overall mucosa. It may not always appear to be continuous on histological slides because the path of the crypts may not always travel along the same plane as the section of tissue taken from the colon. </p>
+
+<p>The <span class="layer">superficial portions of the crypts</span>
+ will typically have a higher concentration of enterocytes and the deeper portions will have a high concentration of goblet cells.</p>
+
+<hr>
+
+<p>The tissue found between the crypts and the epithelium is 
+the <span class="layer">lamina propria,</span>
+ which consists of many types of immune cells, including plasma cells, lymphocytes, eosinophils, and macrophages. And finally, the deepest layer of the mucosa is a thin layer of smooth muscle called the <span class="layer">muscularis mucosa.</span></p>
+
+<hr>
+
+<p>Beneath the mucosa is the next major layer of the colon,</p>
+<hr>
+<p>the <span class="layer">submucosa.</span>
+ This layer consists mostly of dense irregular connective tissue, but also contains blood vessels, lymphatic vessels, and the <span class="plexus">submucosal or meissner’s plexus.</span>
+ <span class="plexus">Meissner’s plexus</span>
+ is a network of nerves that innervate the goblet cells in the mucosa as well as the smooth muscle of the muscularis mucosa. In this image, there’s a relatively large cross-section of a bundle of nerve cells that are part of <span class="plexus">meissner’s plexus.</span> We can also see a number of large blood vessels and a lymphatic vessel in the upper left of this image.</p>
+
+<hr>
+
+<p>Surrounding the submucosa is the next main layer of the colon wall called 
+the <span class="layer">muscularis propria or muscularis externa.</span>
+ The thick muscularis propria allows the colon to have strong peristaltic or wave-like contractions to help move the feces through it’s lumen. The inner layer of smooth muscle is arranged circularly or circumferentially around the colon’s wall, and the outer layer of smooth muscle is arranged longitudinally along the length of the colon, but it’s also arranged into 3 long bands of muscle called <span class="layer">teniae coli.</span></p>
+
+<hr>
+
+<p>Between the two layers of muscle, we can see cross-sections of nerves from another network of nerves called:
+ the <span class="plexus">Myenteric or Auerbach’s Plexus,</span>
+ which is responsible for innervating the muscle fibers of the muscularis propria. Also, some portions of the colon will have an additional thin layer of connective tissue that surrounds the muscularis propria called the 
+<span class="layer">serosa</span>.</p>
+<script>
+  
+</script>
+      </div>
+    </aside>
+
+    <!-- Viewer -->
+    <main class="viewer-container">
+      <div id="viewer"></div>
+    </main>
+
+    <!-- Right Panel -->
+    <aside class="panel right-panel" id="rightPanel">
+      <div class="panel-header">
+        <span>🧩</span>Tissue parts
+      </div>
+      <div class="panel-content">
+        <div id="partsList">جاري التحميل...</div>
+      </div>
+    </aside>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <button class="icon-btn" onclick="resetCamera()" title="إعادة تعيين الكاميرا">🎥</button>
+      <button class="icon-btn" onclick="highlightRandom()" title="تمييز عشوائي">🎲</button>
+      <button class="icon-btn" onclick="goToMicroscop()" title=" microscope">🔬</button>
+    </footer>
+  </div>
+  <script>
+function goToMicroscop() {
+  // هنا بتحط الرابط اللي عاوز يفتحه الزر
+  window.open("https://histologyguide.com/slideview/MH-123-colon/14-slide-1.html"); 
+  // لو عاوز يفتح في نفس الصفحة بدل تاب جديدة، استخدم السطر ده بدل اللي فوق:
+  // window.location.href = "https://example.com";
+}
+</script>
+
+
+  <!-- Info Panel -->
+  <div class="info-panel" id="infoPanel">
+    <div class="panel-header">
+      <span id="infoTitle"> Tissue parts</span>
+      <button class="close-btn" onclick="closeInfoPanel()">✖</button>
+    </div>
+    <div id="infoText">اختر جزء من قائمة أجزاء النسيج لعرض التفاصيل...</div>
+  </div>
+
+  <!-- Gallery -->
+  <div class="gallery-container" id="galleryContainer">
+    <div class="gallery-title"> Slides</div>
+    <div class="gallery" id="gallery">
+      <img src="1.jpg" alt=" 1" class="gallery-img">
+      <img src="2.jpg" alt=" 2" class="gallery-img">
+      <img src="3.jpg" alt=" 3" class="gallery-img">
+      <img src="4.jpg" alt=" 4" class="gallery-img">
+      <img src="5.jpg" alt=" 5" class="gallery-img">
+      <img src="6.jpg" alt=" 6" class="gallery-img">
+      <img src="7.jpg" alt=" 7" class="gallery-img">
+      
+    </div>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay">
+    <button class="close-btn" onclick="closeOverlay()">✖</button>
+    <img id="overlayImg" src="" alt="">
+  </div>
+
+  <!-- Background Canvas -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // Variables
+    let scene, camera, renderer, controls, model;
+    const viewer = document.getElementById("viewer");
+    const partsList = document.getElementById("partsList");
+    const infoPanel = document.getElementById("infoPanel");
+    const infoTitle = document.getElementById("infoTitle");
+    const infoText = document.getElementById("infoText");
+    let currentOpen = null;
+
+    // Name mapping
+  const nameMap = {
+  "Epidermis": "Epidermis",
+  "Dermis": "Dermis",
+  "Hypodermis": "Hypodermis",
+  "Hair_follicle": "Hair_follicle",
+  "Sweat_gland": "Sweat_gland",
+  
+  // 🟢 الأجزاء الجديدة
+  "Stratum_lucidum": "Stratum_lucidum",
+  "Granular_layer": "Granular_layer",
+  "Prickle_cell_layer": "Prickle_cell_layer",
+  "Keratin_layer": "Keratin_layer",
+  "Langerhans_cell": "Langerhans_cell",
+  "Basal_layer": "Basal_layer",
+  "Melanocyte": "Melanocyte"
+};
+
+
+
+    // Part data
+
+// Part data
+
+const partData = {
+  "Stratum_lucidum": {
+    details: [{
+      title: "Description",
+      text: `A thin, clear layer of dead keratinized cells found only in thick skin (like palms and soles).
+
+It provides extra protection and reduces friction between the outer and inner epidermal layers.`
+    }]
+  },
+  "Granular_layer": {
+    details: [{
+      title: "Description",
+      text: `Also known as the Stratum granulosum.
+
+Contains keratinocytes filled with keratohyalin granules that help form keratin and waterproof the skin.
+
+This layer marks the transition between living cells and dead cells in the epidermis.`
+    }]
+  },
+  "Prickle_cell_layer": {
+    details: [{
+      title: "Description",
+      text: `Also called the Stratum spinosum.
+
+Composed of polygonal keratinocytes connected by desmosomes, giving a "spiny" appearance.
+
+Provides strength and flexibility to the skin.`
+    }]
+  },
+  "Keratin_layer": {
+    details: [{
+      title: "Description",
+      text: `Also known as the Stratum corneum.
+
+The outermost layer made of dead, flattened keratinized cells.
+
+Protects underlying tissues from mechanical damage, pathogens, and dehydration.`
+    }]
+  },
+  "Langerhans_cell": {
+    details: [{
+      title: "Description",
+      text: `Specialized immune cells found in the Stratum spinosum.
+
+They detect and process foreign substances (antigens) and help activate the immune response of the skin.`
+    }]
+  },
+  "Basal_layer": {
+    details: [{
+      title: "Description",
+      text: `Also called the Stratum basale.
+
+The deepest layer of the epidermis, made of basal cells that continuously divide to replace old skin cells.
+
+Contains melanocytes and Merkel cells responsible for pigment and touch sensation.`
+    }]
+  },
+  "Melanocyte": {
+    details: [{
+      title: "Description",
+      text: `Pigment-producing cells located in the basal layer.
+
+They produce melanin, the pigment that gives skin its color and protects it from UV radiation.`
+    }]
+  },
+
+  // 🔹 New cells added below
+  "(Crypt of lieberkuhn)": {
+    details: [{
+      title: "Description",
+      text: `Also known as intestinal glands.
+
+Tubular structures located at the base of the intestinal villi.
+
+They contain various cells including stem cells, goblet cells, and enterocytes responsible for regeneration, mucus secretion, and absorption.`
+    }]
+  },
+  "(Goplet cell)": {
+    details: [{
+      title: "Description",
+      text: `Unicellular glands scattered among epithelial cells of the intestine.
+
+They secrete mucus to lubricate and protect the intestinal lining from digestive enzymes and mechanical damage.`
+    }]
+  },
+  "(Enterocyte)": {
+    details: [{
+      title: "Description",
+      text: `Tall columnar epithelial cells with microvilli forming the brush border.
+
+Main absorptive cells of the small intestine responsible for nutrient uptake and enzyme secretion.`
+    }]
+  },
+  "(Inflammatory cell)": {
+    details: [{
+      title: "Description",
+      text: `Cells such as lymphocytes, plasma cells, and macrophages found within the lamina propria.
+
+They play a key role in immune defense and tissue repair during inflammation or infection.`
+    }]
+  }
+};
+
+
+
+
+    // Initialize
+    init();
+    loadModel();
+    animateBackground();
+    setupEventListeners();
+
+    function init() {
+      // Scene
+      scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x000000, 5, 15);
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(60, viewer.clientWidth / viewer.clientHeight, 0.1, 1000);
+      camera.position.set(0, 1, 5);
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.2;
+      viewer.appendChild(renderer.domElement);
+
+      // Lights
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      directionalLight.position.set(4, 4, 6);
+      directionalLight.castShadow = true;
+      directionalLight.shadow.mapSize.width = 2048;
+      directionalLight.shadow.mapSize.height = 2048;
+      scene.add(directionalLight);
+
+      const pointLight = new THREE.PointLight(0xff77ff, 0.5, 10);
+      pointLight.position.set(-2, 2, 2);
+      scene.add(pointLight);
+
+      // Controls
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.5;
+      controls.minDistance = 2;
+      controls.maxDistance = 10;
+
+      // Window resize
+      window.addEventListener("resize", onWindowResize);
+    }
+
+    function loadModel() {
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        "colon.glb",
+        (gltf) => {
+          model = gltf.scene;
+          scene.add(model);
+
+          // Center and scale
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = 2 / maxDim;
+          model.scale.setScalar(scale);
+          model.position.sub(center.multiplyScalar(scale));
+
+          // Enable shadows
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              child.material = child.material.clone();
+            }
+          });
+
+          generatePartsList(model);
+          animate();
+        },
+        (progress) => {
+          console.log('Loading progress:', (progress.loaded / progress.total * 100) + '%');
+        },
+        (error) => {
+          console.error("Error loading model:", error);
+        }
+      );
+    }
+
+    function generatePartsList(model) {
+      const meshes = [];
+      model.traverse(c => {
+        if (c.isMesh && !c.name.toLowerCase().includes("object")) {
+          meshes.push(c);
+        }
+      });
+
+      partsList.innerHTML = "";
+
+      // Show All button
+      const menuBtn = document.createElement("button");
+      menuBtn.className = "menu-btn";
+      menuBtn.textContent = " Show All Parts";
+      menuBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        clearHighlight();
+      };
+      partsList.appendChild(menuBtn);
+
+      // Part buttons
+      meshes.forEach(m => {
+        const arabicName = nameMap[m.name] || m.name.replace(/_/g, " ");
+        const btn = document.createElement("button");
+        btn.className = "part-btn";
+        btn.textContent = arabicName;
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
+          highlightPart(m);
+          showPartInfo(arabicName);
+        };
+        partsList.appendChild(btn);
+      });
+    }
+
+    function clearHighlight() {
+      if (!model) return;
+      model.traverse(c => {
+        if (c.isMesh && c.material?.emissive) {
+          c.material.emissive.set(0x000000);
+        }
+      });
+    }
+
+    function highlightPart(mesh) {
+      clearHighlight();
+      if (mesh.material?.emissive) {
+        mesh.material.emissive.set(0x4444ff);
+      }
+    }
+
+    function showPartInfo(partName) {
+      const data = partData[partName];
+      if (currentOpen === partName) {
+        closeInfoPanel();
+        clearHighlight();
+        currentOpen = null;
+        return;
+      }
+
+      infoTitle.textContent = partName;
+      infoText.innerHTML = "";
+
+      if (data && data.details) {
+        data.details.forEach((item) => {
+          const section = document.createElement("div");
+          section.innerHTML = `<h4>${item.title}</h4><p>${item.text.replace(/\n/g, "<br>")}</p>`;
+          infoText.appendChild(section);
+        });
+      } else {
+        infoText.innerHTML = `<p>لا توجد بيانات نسيجية متاحة لـ ${partName}</p>`;
+      }
+
+      infoPanel.classList.add("show");
+      currentOpen = partName;
+    }
+
+    function closeInfoPanel() {
+      infoPanel.classList.remove("show");
+      currentOpen = null;
+    }
+
+    function setupEventListeners() {
+      // Panel toggles
+      document.getElementById("toggleLeft").addEventListener("click", () => {
+        togglePanel("leftPanel");
+      });
+
+      document.getElementById("toggleRight").addEventListener("click", () => {
+        togglePanel("rightPanel");
+      });
+
+      document.getElementById("toggleGallery").addEventListener("click", () => {
+        toggleGallery();
+      });
+
+      // Gallery
+      document.querySelectorAll(".gallery-img").forEach(img => {
+        img.addEventListener("click", () => {
+          openOverlay(img.src);
+        });
+      });
+
+      // Overlay
+      document.getElementById("overlay").addEventListener("click", (e) => {
+        if (e.target === document.getElementById("overlay")) {
+          closeOverlay();
+        }
+      });
+
+      // Click outside panels to close info
+      document.addEventListener("click", (e) => {
+        if (!infoPanel.contains(e.target) && !document.querySelector(".right-panel").contains(e.target)) {
+          closeInfoPanel();
+        }
+      });
+    }
+
+    function togglePanel(panelId) {
+      const panel = document.getElementById(panelId);
+      const toggleBtn = document.getElementById(`toggle${panelId.charAt(0).toUpperCase() + panelId.slice(1)}`);
+
+      panel.classList.toggle("collapsed");
+      toggleBtn.classList.toggle("active");
+    }
+
+    function toggleGallery() {
+      const gallery = document.getElementById("galleryContainer");
+      const toggleBtn = document.getElementById("toggleGallery");
+
+      gallery.classList.toggle("show");
+      toggleBtn.classList.toggle("active");
+    }
+
+    function openOverlay(src) {
+      const overlay = document.getElementById("overlay");
+      const overlayImg = document.getElementById("overlayImg");
+
+      overlayImg.src = src;
+      overlay.classList.add("show");
+    }
+
+    function closeOverlay() {
+      document.getElementById("overlay").classList.remove("show");
+    }
+
+    function resetCamera() {
+      controls.reset();
+    }
+
+    function highlightRandom() {
+      if (!model) return;
+      const meshes = [];
+      model.traverse(c => c.isMesh && meshes.push(c));
+      if (meshes.length > 0) {
+        const randomMesh = meshes[Math.floor(Math.random() * meshes.length)];
+        highlightPart(randomMesh);
+        showPartInfo(nameMap[randomMesh.name] || randomMesh.name.replace(/_/g, " "));
+      }
+    }
+
+
+    
+
+    function onWindowResize() {
+      camera.aspect = viewer.clientWidth / viewer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // 🔮 خلفية متحركة جميلة بالخلف
+    function animateBackground() {
+      const canvas = document.getElementById("bgCanvas");
+      const ctx = canvas.getContext("2d");
+      let w, h, particles = [];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        particles = Array.from({ length: 80 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2 + 1,
+          dx: Math.random() * 1 - 0.5,
+          dy: Math.random() * 1 - 0.5
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#ff77ff";
+        particles.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          p.x += p.dx;
+          p.y += p.dy;
+          if (p.x < 0 || p.x > w) p.dx *= -1;
+          if (p.y < 0 || p.y > h) p.dy *= -1;
+        });
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      draw();
+    }
+  </script>
+  <style>
+    .highlight {
+  background-color: rgba(255, 217, 0, 0.35);
+  color: #fff6a9;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+.highlight:hover {
+  background-color: rgba(255, 217, 0, 0.6);
+  transform: scale(1.02);
+}
+
+  </style>
+  <style>
+    
+  </style>
+</body>
+</html>
